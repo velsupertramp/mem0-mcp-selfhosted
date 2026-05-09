@@ -78,7 +78,9 @@ MEMORY_UPDATE_SCHEMA = {
 }
 
 # Model prefixes that support structured outputs (output_config).
-_STRUCTURED_OUTPUT_PREFIXES = ("claude-opus-4", "claude-sonnet-4", "claude-haiku-4")
+# Sonnet 4.x excluded: with FACT_RETRIEVAL_SCHEMA forced via output_config it
+# returns {"facts": []} consistently. Plain-text path + extract_json works.
+_STRUCTURED_OUTPUT_PREFIXES = ("claude-opus-4", "claude-haiku-4")
 
 
 def extract_json(text: str) -> str:
