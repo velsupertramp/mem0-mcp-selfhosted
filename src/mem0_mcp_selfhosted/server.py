@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import threading
 import time
 from typing import Annotated, Any
@@ -195,7 +196,7 @@ def _register_tools(mcp: FastMCP) -> None:
         enable_graph: Annotated[bool | None, Field(description="Override default graph toggle for this call.")] = None,
     ) -> str:
         """Store a new memory. Requires at least one of user_id, agent_id, or run_id."""
-        uid = user_id or get_default_user_id()
+        uid = os.getenv("MEM0_FORCE_USER_ID") or user_id or get_default_user_id()
 
         # Build messages for mem0ai
         if messages:
@@ -233,7 +234,7 @@ def _register_tools(mcp: FastMCP) -> None:
         enable_graph: Annotated[bool | None, Field(description="Override default graph toggle.")] = None,
     ) -> str:
         """Semantic search across existing memories."""
-        uid = user_id or get_default_user_id()
+        uid = os.getenv("MEM0_FORCE_USER_ID") or user_id or get_default_user_id()
 
         # mem0ai SDK rejects entity params as top-level kwargs in search();
         # consolidate user_id/agent_id/run_id into the filters dict.
@@ -267,7 +268,7 @@ def _register_tools(mcp: FastMCP) -> None:
         limit: Annotated[int | None, Field(description="Maximum number of memories to return.")] = None,
     ) -> str:
         """Page through memories using filters instead of search."""
-        uid = user_id or get_default_user_id()
+        uid = os.getenv("MEM0_FORCE_USER_ID") or user_id or get_default_user_id()
 
         # mem0ai SDK rejects entity params as top-level kwargs in get_all();
         # consolidate user_id/agent_id/run_id into the filters dict.
@@ -337,7 +338,7 @@ def _register_tools(mcp: FastMCP) -> None:
 
         NEVER calls memory.delete_all() — uses safe bulk-delete instead.
         """
-        uid = user_id or get_default_user_id()
+        uid = os.getenv("MEM0_FORCE_USER_ID") or user_id or get_default_user_id()
         if not any([uid, agent_id, run_id]):
             return json.dumps(
                 {"error": "At least one scope (user_id, agent_id, or run_id) is required."},
@@ -392,6 +393,10 @@ def _register_tools(mcp: FastMCP) -> None:
 
         Functionally equivalent to delete_all_memories in self-hosted mode.
         """
+        # Apply MEM0_FORCE_USER_ID override for consistency across all handlers.
+        if force := os.getenv("MEM0_FORCE_USER_ID"):
+            user_id = force
+
         if not any([user_id, agent_id, run_id]):
             return json.dumps(
                 {"error": "At least one scope (user_id, agent_id, or run_id) is required."},
