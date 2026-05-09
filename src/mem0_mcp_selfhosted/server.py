@@ -235,13 +235,16 @@ def _register_tools(mcp: FastMCP) -> None:
         """Semantic search across existing memories."""
         uid = user_id or get_default_user_id()
 
-        kwargs: dict[str, Any] = {"user_id": uid, "query": query}
+        # mem0ai SDK rejects entity params as top-level kwargs in search();
+        # consolidate user_id/agent_id/run_id into the filters dict.
+        entity_filters: dict[str, Any] = {"user_id": uid}
         if agent_id:
-            kwargs["agent_id"] = agent_id
+            entity_filters["agent_id"] = agent_id
         if run_id:
-            kwargs["run_id"] = run_id
-        if filters:
-            kwargs["filters"] = filters
+            entity_filters["run_id"] = run_id
+        merged_filters = {**entity_filters, **(filters or {})}
+
+        kwargs: dict[str, Any] = {"query": query, "filters": merged_filters}
         if limit is not None:
             kwargs["limit"] = limit
         if threshold is not None:
@@ -266,11 +269,15 @@ def _register_tools(mcp: FastMCP) -> None:
         """Page through memories using filters instead of search."""
         uid = user_id or get_default_user_id()
 
-        kwargs: dict[str, Any] = {"user_id": uid}
+        # mem0ai SDK rejects entity params as top-level kwargs in get_all();
+        # consolidate user_id/agent_id/run_id into the filters dict.
+        entity_filters: dict[str, Any] = {"user_id": uid}
         if agent_id:
-            kwargs["agent_id"] = agent_id
+            entity_filters["agent_id"] = agent_id
         if run_id:
-            kwargs["run_id"] = run_id
+            entity_filters["run_id"] = run_id
+
+        kwargs: dict[str, Any] = {"filters": entity_filters}
         if limit is not None:
             kwargs["limit"] = limit
 
